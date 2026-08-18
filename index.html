@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Rutina Interactiva - Sincronización en la Nube</title>
+
+    <!-- Meta etiquetas para Web App e Instalación en Móviles -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Rutina">
+    <meta name="theme-color" content="#0f172a">
+
+    <!-- Icono Minimalista SVG Integrado (Favicon & Apple Touch Icon) -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='128' fill='%230f172a'/><rect x='32' y='32' width='448' height='448' rx='96' fill='%2310b981' opacity='0.1'/><circle cx='256' cy='256' r='160' fill='%231e293b' stroke='%2310b981' stroke-width='16'/><path d='M175 260 L230 315 L335 195' fill='none' stroke='%2310b981' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='128' fill='%230f172a'/><rect x='32' y='32' width='448' height='448' rx='96' fill='%2310b981' opacity='0.1'/><circle cx='256' cy='256' r='160' fill='%231e293b' stroke='%2310b981' stroke-width='16'/><path d='M175 260 L230 315 L335 195' fill='none' stroke='%2310b981' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+
+    <!-- Manifest para Instalación PWA en Pantalla de Inicio -->
+    <link rel="manifest" href="data:application/manifest+json;utf8,{%22name%22:%22Mi%20Rutina%20Interactiva%22,%22short_name%22:%22Mi%20Rutina%22,%22start_url%22:%22./%22,%22display%22:%22standalone%22,%22background_color%22:%22%230f172a%22,%22theme_color%22:%22%230f172a%22,%22icons%22:[{%22src%22:%22data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='128' fill='%230f172a'/><circle cx='256' cy='256' r='160' fill='%231e293b' stroke='%2310b981' stroke-width='16'/><path d='M175 260 L230 315 L335 195' fill='none' stroke='%2310b981' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/></svg>%22,%22sizes%22:%22512x512%22,%22type%22:%22image/svg%2Bxml%22}]}"/>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+        }
+        .task-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+        }
+        .checkbox-custom {
+            appearance: none;
+            width: 24px;
+            height: 24px;
+            border: 2px solid #475569;
+            border-radius: 6px;
+            outline: none;
+            cursor: pointer;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+        .checkbox-custom:checked {
+            background-color: #10b981;
+            border-color: #10b981;
+        }
+        .checkbox-custom:checked::after {
+            content: '\f00c';
+            font-family: 'Font Awesome 6 Free';
+            font-weight: 900;
+            color: white;
+            font-size: 14px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+        }
+        .completed-text {
+            text-decoration: line-through;
+            color: #64748b;
+        }
+        .tab-btn.active {
+            background-color: #1e293b;
+            color: #34d399;
+            border-color: #10b981;
+        }
+        .toast-notification {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8">
+    <!-- Toast de Notificaciones -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <div class="max-w-5xl mx-auto space-y-6">
+        
+        <!-- Header Principal -->
+        <header class="bg-slate-800/80 backdrop-blur border border-slate-700/60 rounded-2xl p-6 shadow-xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div>
+                <span class="inline-block px-3 py-1 bg-emerald-500/10 text-emerald-400 text-xs font-semibold rounded-full uppercase tracking-wider mb-2">Mi Nuevo Comienzo</span>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-white flex items-center gap-3">
+                    <!-- Icono Minimalista SVG en la Cabecera -->
+                    <svg class="w-8 h-8 shrink-0 text-emerald-400" viewBox="0 0 512 512" fill="none" stroke="currentColor">
+                        <rect width="512" height="512" rx="128" fill="#1e293b"/>
+                        <circle cx="256" cy="256" r="160" stroke="#10b981" stroke-width="24"/>
+                        <path d="M175 260 L230 315 L335 195" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    Planificador & Métricas
+                </h1>
+                <p class="text-slate-400 text-sm mt-1" id="current-date-display">Cargando fecha...</p>
+            </div>
+            
+            <div class="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
+                <!-- Botón para Mostrar Guía de Instalación Móvil -->
+                <button onclick="window.toggleInstallModal()" class="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-lg flex items-center justify-center gap-2 border border-emerald-400/30">
+                    <i class="fa-solid fa-mobile-screen-button text-sm"></i> Instalar en Celular
+                </button>
+
+                <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-700/50 w-full sm:w-auto text-center md:text-right">
+                    <div class="text-xs text-slate-400 uppercase tracking-wider font-medium mb-1">Progreso de Hoy</div>
+                    <div class="text-2xl font-bold text-emerald-400" id="progress-percent">0%</div>
+                    <div class="w-full md:w-40 bg-slate-700 h-2.5 rounded-full mt-2 overflow-hidden">
+                        <div id="progress-bar" class="bg-emerald-500 h-full w-0 transition-all duration-500"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Modal Guía de Instalación Móvil -->
+        <div id="install-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 space-y-5 shadow-2xl relative">
+                <button onclick="window.toggleInstallModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+
+                <div class="flex items-center gap-3">
+                    <div class="p-3 bg-emerald-500/20 text-emerald-400 rounded-xl">
+                        <svg class="w-8 h-8" viewBox="0 0 512 512" fill="none">
+                            <rect width="512" height="512" rx="128" fill="#1e293b"/>
+                            <circle cx="256" cy="256" r="160" stroke="#10b981" stroke-width="24"/>
+                            <path d="M175 260 L230 315 L335 195" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-white">Instalar como App</h3>
+                        <p class="text-xs text-slate-400">Guárdala en la pantalla de inicio de tu celular con su icono minimalista.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4 text-xs text-slate-300">
+                    <div class="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-2">
+                        <span class="font-bold text-emerald-400 flex items-center gap-1.5">
+                            <i class="fa-brands fa-android"></i> En Android (Chrome / Edge)
+                        </span>
+                        <ol class="list-decimal list-inside space-y-1 text-slate-400 pl-1">
+                            <li>Presiona el botón de <b>3 puntos (⋮)</b> arriba a la derecha.</li>
+                            <li>Toca en <b>"Instalar aplicación"</b> o <b>"Añadir a la pantalla de inicio"</b>.</li>
+                            <li>¡Listo! Aparecerá como una App nativa con su icono.</li>
+                        </ol>
+                    </div>
+
+                    <div class="p-3 bg-slate-800/80 rounded-xl border border-slate-700/60 space-y-2">
+                        <span class="font-bold text-indigo-400 flex items-center gap-1.5">
+                            <i class="fa-brands fa-apple"></i> En iPhone / iPad (Safari)
+                        </span>
+                        <ol class="list-decimal list-inside space-y-1 text-slate-400 pl-1">
+                            <li>Presiona el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba ⎋).</li>
+                            <li>Desliza hacia abajo y selecciona <b>"Agregar a inicio"</b>.</li>
+                            <li>Acepta y tendrás la App en tu pantalla principal.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <button onclick="window.toggleInstallModal()" class="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold transition-colors">
+                    Entendido
+                </button>
+            </div>
+        </div>
+
+        <!-- Banner de Sincronización en la Nube -->
+        <section class="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div id="sync-icon-container" class="p-2.5 bg-indigo-500/20 text-indigo-400 rounded-xl">
+                    <i class="fa-solid fa-cloud text-xl"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-sm font-bold text-white">Sincronización en la Nube </span>
+                        <span id="sync-status-badge" class="px-2 py-0.5 text-[10px] font-semibold bg-amber-500/20 text-amber-300 rounded-full">Conectando...</span>
+                    </div>
+                    <p class="text-xs text-slate-400">Usa el mismo código en tu PC y Celular para sincronizar en tiempo real.</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 w-full sm:w-auto">
+                <div class="relative flex-1 sm:w-48">
+                    <input type="text" id="sync-code-input" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs font-mono text-indigo-300 focus:outline-none focus:border-indigo-500" placeholder="Código Sync">
+                </div>
+                <button onclick="window.connectCloudSync()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shrink-0">
+                    <i class="fa-solid fa-link"></i> Conectar
+                </button>
+                <button onclick="window.copySyncCode()" class="px-3 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs font-bold transition-colors shrink-0" title="Copiar código">
+                    <i class="fa-solid fa-copy"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Tabs de Navegación -->
+        <div class="flex flex-wrap gap-2 border-b border-slate-700/60 pb-3">
+            <button onclick="window.switchTab('today')" id="tab-btn-today" class="tab-btn active px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-slate-300 text-sm font-semibold flex items-center gap-2 transition-all">
+                <i class="fa-solid fa-list-check"></i> Rutina de Hoy
+            </button>
+            <button onclick="window.switchTab('stats')" id="tab-btn-stats" class="tab-btn px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/50 text-slate-400 text-sm font-semibold flex items-center gap-2 hover:bg-slate-800 transition-all">
+                <i class="fa-solid fa-chart-line"></i> Estadísticas Mensuales
+            </button>
+            <button onclick="window.switchTab('edit')" id="tab-btn-edit" class="tab-btn px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800/50 text-slate-400 text-sm font-semibold flex items-center gap-2 hover:bg-slate-800 transition-all">
+                <i class="fa-solid fa-pen-to-square"></i> Modificar Enunciados
+            </button>
+        </div>
+
+        <!-- SECCIÓN 1: RUTINA DIARIA -->
+        <main id="section-today" class="space-y-6">
+            <div id="tasks-container" class="space-y-6">
+                <!-- Se cargan dinámicamente las tareas aquí -->
+            </div>
+
+            <!-- Notas del Día -->
+            <section class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 md:p-6 shadow-lg">
+                <h3 class="font-bold text-white mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-pen-to-square text-emerald-400"></i> Notas y Victorias de Hoy
+                </h3>
+                <textarea id="daily-notes" placeholder="Escribe aquí cómo te sentiste hoy, tus reflexiones o victorias personales..." class="w-full h-24 bg-slate-900 border border-slate-700 rounded-xl p-3 text-sm text-slate-200 focus:outline-none focus:border-emerald-500 transition-colors"></textarea>
+                <div class="flex flex-wrap justify-between items-center gap-2 mt-3">
+                    <button onclick="window.resetDay()" class="text-xs text-slate-400 hover:text-rose-400 transition-colors">
+                        <i class="fa-solid fa-rotate-right mr-1"></i> Reiniciar casillas de hoy
+                    </button>
+                    <span class="text-xs text-slate-500">Sincronizado automáticamente en la nube</span>
+                </div>
+            </section>
+        </main>
+
+        <!-- SECCIÓN 2: ESTADÍSTICAS Y MÉTRICAS -->
+        <main id="section-stats" class="space-y-6 hidden">
+            <!-- Tarjetas de Resumen -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-800/80 border border-slate-700/60 p-5 rounded-2xl shadow-md">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider">Promedio Mensual</div>
+                    <div class="text-3xl font-extrabold text-emerald-400 mt-2" id="stat-monthly-avg">0%</div>
+                    <p class="text-xs text-slate-500 mt-1">Cumplimiento promedio del mes</p>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 p-5 rounded-2xl shadow-md">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider">Racha de Días</div>
+                    <div class="text-3xl font-extrabold text-amber-400 mt-2" id="stat-streak">0 días</div>
+                    <p class="text-xs text-slate-500 mt-1">Días seguidos cumpliendo +70%</p>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 p-5 rounded-2xl shadow-md">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider">Días Exitosos</div>
+                    <div class="text-3xl font-extrabold text-indigo-400 mt-2" id="stat-successful-days">0 / 30</div>
+                    <p class="text-xs text-slate-500 mt-1">Días con meta alcanzada</p>
+                </div>
+                <div class="bg-slate-800/80 border border-slate-700/60 p-5 rounded-2xl shadow-md">
+                    <div class="text-xs text-slate-400 font-medium uppercase tracking-wider">Total Tareas Hechas</div>
+                    <div class="text-3xl font-extrabold text-cyan-400 mt-2" id="stat-total-tasks">0</div>
+                    <p class="text-xs text-slate-500 mt-1">Acciones registradas este mes</p>
+                </div>
+            </div>
+
+            <!-- Gráfico de tendencia de 30 días -->
+            <section class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 md:p-6 shadow-lg">
+                <h3 class="font-bold text-white mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-bar text-emerald-400"></i> Progreso Diario de los Últimos 30 Días
+                </h3>
+                <div class="h-64 w-full">
+                    <canvas id="progressChart"></canvas>
+                </div>
+            </section>
+
+            <!-- Calendario del Mes (Heatmap) -->
+            <section class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 md:p-6 shadow-lg">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4">
+                    <h3 class="font-bold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-calendar-days text-indigo-400"></i> Calendario de Cumplimiento Mensual
+                    </h3>
+                    <div class="flex items-center gap-2 text-xs text-slate-400">
+                        <span class="inline-block w-3 h-3 bg-slate-700 rounded-sm"></span> 0%
+                        <span class="inline-block w-3 h-3 bg-amber-500/50 rounded-sm"></span> 1-69%
+                        <span class="inline-block w-3 h-3 bg-emerald-500 rounded-sm"></span> 70-100%
+                    </div>
+                </div>
+                <div id="calendar-grid" class="grid grid-cols-7 gap-2 text-center text-xs">
+                    <!-- Se genera por JavaScript -->
+                </div>
+            </section>
+
+            <!-- Exportar a Google Drive / Excel / Backup -->
+            <section class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 md:p-6 shadow-lg flex flex-col sm:flex-row justify-between items-center gap-4">
+                <div>
+                    <h4 class="font-bold text-white text-base">Guardar Reporte Mensual & Respaldos</h4>
+                    <p class="text-xs text-slate-400 mt-0.5">Descarga tus datos para archivarlos en Google Drive o restaura un respaldo manual.</p>
+                </div>
+                <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+                    <button onclick="window.exportCSV()" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
+                        <i class="fa-solid fa-file-excel"></i> Excel (CSV)
+                    </button>
+                    <button onclick="window.exportJSON()" class="px-3.5 py-2.5 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
+                        <i class="fa-solid fa-download"></i> Respaldar JSON
+                    </button>
+                    <button onclick="document.getElementById('import-file-input').click()" class="px-3.5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-2 w-full sm:w-auto">
+                        <i class="fa-solid fa-upload"></i> Cargar JSON
+                    </button>
+                    <input type="file" id="import-file-input" accept=".json" class="hidden" onchange="window.importJSON(event)">
+                </div>
+            </section>
+        </main>
+
+        <!-- SECCIÓN 3: MODIFICAR ENUNCIADOS Y TAREAS -->
+        <main id="section-edit" class="space-y-6 hidden">
+            <section class="bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 md:p-6 shadow-lg space-y-4">
+                <div class="flex justify-between items-center pb-3 border-b border-slate-700/60">
+                    <div>
+                        <h2 class="text-lg font-bold text-white">Personalizar Tareas y Enunciados</h2>
+                        <p class="text-xs text-slate-400">Ajusta los horarios, nombres o descripciones a tu gusto exacto.</p>
+                    </div>
+                    <button onclick="window.addNewTaskField()" class="px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-plus"></i> Añadir Tarea
+                    </button>
+                </div>
+
+                <div id="edit-tasks-list" class="space-y-4">
+                    <!-- Formulario de edición generado dinámicamente -->
+                </div>
+
+                <div class="flex justify-end gap-3 pt-4 border-t border-slate-700/60">
+                    <button onclick="window.restoreDefaultTasks()" class="px-4 py-2.5 bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition-colors">
+                        Restaurar Predeterminados
+                    </button>
+                    <button onclick="window.saveCustomTasks()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Guardar Cambios
+                    </button>
+                </div>
+            </section>
+        </main>
+
+    </div>
+
+    <!-- Módulo Firebase para Sincronización Automática -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Variables de Firebase
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let unsubscribeSnapshot = null;
+        let syncCode = localStorage.getItem('sync_code') || generateDefaultSyncCode();
+
+        function generateDefaultSyncCode() {
+            const code = 'rutina-' + Math.random().toString(36).substring(2, 8);
+            localStorage.setItem('sync_code', code);
+            return code;
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-emerald-600' : 'bg-indigo-600';
+            toast.className = `toast-notification px-4 py-3 ${bgClass} text-white text-xs font-bold rounded-xl shadow-2xl flex items-center gap-2 border border-white/20`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        async function initFirebaseSync() {
+            const syncInput = document.getElementById('sync-code-input');
+            if (syncInput) syncInput.value = syncCode;
+
+            try {
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+                if (!firebaseConfig) {
+                    updateSyncStatusUI(false, "Modo Local");
+                    return;
+                }
+
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // Autenticación requerida
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        currentUser = user;
+                        setupRealtimeListener();
+                    }
+                });
+            } catch (err) {
+                console.warn("Ejecutando en modo local storage:", err);
+                updateSyncStatusUI(false, "Modo Local");
+            }
+        }
+
+        function setupRealtimeListener() {
+            if (!db || !currentUser || !syncCode) return;
+
+            if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+            const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+            // Ruta obligatoria de Firestore pública
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'routines', syncCode);
+
+            unsubscribeSnapshot = onSnapshot(docRef, (docSnap) => {
+                if (docSnap.exists()) {
+                    const data = docSnap.data();
+                    if (data) {
+                        let updated = false;
+
+                        if (data.blocks && JSON.stringify(data.blocks) !== JSON.stringify(window.blocksData)) {
+                            window.blocksData = data.blocks;
+                            localStorage.setItem('custom_blocks_data', JSON.stringify(window.blocksData));
+                            updated = true;
+                        }
+
+                        if (data.history) {
+                            window.historyData = data.history;
+                            localStorage.setItem('routine_history_v2', JSON.stringify(window.historyData));
+                            updated = true;
+                        }
+
+                        if (data.todayChecks && data.todayDate === window.getTodayKey()) {
+                            Object.keys(data.todayChecks).forEach(taskId => {
+                                localStorage.setItem(`check_${taskId}`, data.todayChecks[taskId]);
+                            });
+                            updated = true;
+                        }
+
+                        if (data.notes !== undefined && data.todayDate === window.getTodayKey()) {
+                            localStorage.setItem('daily-notes', data.notes);
+                            const notesEl = document.getElementById('daily-notes');
+                            if (notesEl) notesEl.value = data.notes;
+                            updated = true;
+                        }
+
+                        if (updated) {
+                            window.renderRoutineView();
+                            window.renderEditView();
+                            window.loadStateSilent();
+                        }
+                        updateSyncStatusUI(true, "Sincronizado");
+                    }
+                } else {
+                    // Primer registro para este código en la nube
+                    saveDataToCloud();
+                }
+            }, (error) => {
+                console.error("Error en conexión en vivo:", error);
+                updateSyncStatusUI(false, "Error Sync");
+            });
+        }
+
+        async function saveDataToCloud() {
+            if (!db || !currentUser || !syncCode) return;
+
+            try {
+                const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'routines', syncCode);
+
+                const todayChecks = {};
+                document.querySelectorAll('.task-checkbox').forEach(cb => {
+                    todayChecks[cb.id] = cb.checked;
+                });
+
+                const payload = {
+                    syncCode: syncCode,
+                    todayDate: window.getTodayKey(),
+                    todayChecks: todayChecks,
+                    blocks: window.blocksData,
+                    history: window.historyData,
+                    notes: localStorage.getItem('daily-notes') || "",
+                    updatedAt: new Date().toISOString()
+                };
+
+                await setDoc(docRef, payload, { merge: true });
+                updateSyncStatusUI(true, "Sincronizado");
+            } catch (err) {
+                console.error("Error al guardar en la nube:", err);
+                updateSyncStatusUI(false, "Modo Local");
+            }
+        }
+
+        function updateSyncStatusUI(isOnline, text = "") {
+            const badge = document.getElementById('sync-status-badge');
+            const iconContainer = document.getElementById('sync-icon-container');
+            if (!badge) return;
+
+            if (isOnline) {
+                badge.innerText = text || "En vivo ☁️";
+                badge.className = "px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/20 text-emerald-300 rounded-full";
+                if (iconContainer) iconContainer.className = "p-2.5 bg-emerald-500/20 text-emerald-400 rounded-xl";
+            } else {
+                badge.innerText = text || "Modo Local";
+                badge.className = "px-2 py-0.5 text-[10px] font-semibold bg-slate-700 text-slate-300 rounded-full";
+                if (iconContainer) iconContainer.className = "p-2.5 bg-slate-700 text-slate-400 rounded-xl";
+            }
+        }
+
+        window.connectCloudSync = function() {
+            const input = document.getElementById('sync-code-input');
+            const newCode = input ? input.value.trim() : "";
+            if (!newCode) return;
+
+            syncCode = newCode;
+            localStorage.setItem('sync_code', syncCode);
+            showToast(`Conectado al código: ${syncCode}`);
+            setupRealtimeListener();
+        };
+
+        window.copySyncCode = function() {
+            const input = document.getElementById('sync-code-input');
+            if (!input) return;
+            input.select();
+            document.execCommand('copy');
+            showToast("¡Código copiado! Pégalo en tu celular para sincronizar.");
+        };
+
+        window.triggerCloudSave = saveDataToCloud;
+
+        // Iniciar Firebase Sync
+        window.addEventListener('load', initFirebaseSync);
+    </script>
+
+    <script>
+        // Tareas predeterminadas
+        const DEFAULT_BLOCKS = [
+            {
+                title: "Bloque Mañana: Salud y Crecimiento",
+                time: "05:15 AM - 09:50 AM",
+                icon: "fa-sun",
+                color: "amber",
+                tasks: [
+                    { id: "task1", time: "05:15 AM", name: "Despertar & Activación", desc: "Tomar agua, lavar la cara y ponerse ropa de gym alistada anoche.", tag: "Hábito", tagBg: "amber" },
+                    { id: "task2", time: "06:00 AM - 07:30 AM", name: "Entrenamiento Gym 🏋️‍♂️", desc: "Fuerza y disciplina física para liberar la mente y bajar la ansiedad.", tag: "Prioridad", tagBg: "emerald" },
+                    { id: "task3", time: "07:30 AM - 08:30 AM", name: "Ducha & Desayuno Nutritivo 🍳", desc: "Recarga de energía limpia antes de sentarse a estudiar.", tag: "Salud", tagBg: "blue" },
+                    { id: "task4", time: "08:30 AM - 09:30 AM", name: "1 Hora de Estudio 📚", desc: "Teología / Comunicación / Liderazgo con la mente fresca.", tag: "Enfoque", tagBg: "indigo" },
+                    { id: "task5", time: "09:30 AM - 09:50 AM", name: "Crear & Publicar Pieza Gráfica 🎨", desc: "Sintetizar en 15 min un aprendizaje en imagen o reel corto.", tag: "Creación", tagBg: "purple" }
+                ]
+            },
+            {
+                title: "Bloque Trabajo Freelance & Entregas",
+                time: "10:00 AM - 06:00 PM",
+                icon: "fa-laptop-code",
+                color: "blue",
+                tasks: [
+                    { id: "task6", time: "10:00 AM - 01:00 PM", name: "Bloque 1 de Diseño / Edición", desc: "Avanzar pendientes atrasados y generar ingresos directos.", tag: "Trabajo", tagBg: "blue" },
+                    { id: "task7", time: "02:00 PM - 06:00 PM", name: "Bloque 2 Entregas de Clientes", desc: "Cerrar trabajos y evitar acumulación de culpa.", tag: "Entregas", tagBg: "blue" }
+                ]
+            },
+            {
+                title: "Bloque Nocturno: Cierre & Sanidad",
+                time: "09:00 PM - 10:00 PM",
+                icon: "fa-moon",
+                color: "indigo",
+                tasks: [
+                    { id: "task8", time: "09:00 PM", name: "Alistar Mochila y Ropa de Gym", desc: "Dejar todo listo para eliminar la pereza a las 5:15 AM.", tag: "Alistamiento", tagBg: "indigo" },
+                    { id: "task9", time: "09:15 PM", name: "Celular Lejos de la Cama 📵", desc: "Ponerlo a cargar en otra mesa. Cortar la dopamina rápida.", tag: "Regla de Oro", tagBg: "rose" },
+                    { id: "task10", time: "09:30 PM", name: "Luces Apagadas & En la Cama", desc: "Permitir que el cuerpo y la mente entren en calma.", tag: "Descanso", tagBg: "emerald" }
+                ]
+            }
+        ];
+
+        window.blocksData = [];
+        window.historyData = {};
+        let myChart = null;
+
+        window.getTodayKey = function() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        };
+
+        function initApp() {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            const todayStr = new Date().toLocaleDateString('es-ES', options);
+            document.getElementById('current-date-display').innerText = `Hoy: ${todayStr.charAt(0).toUpperCase() + todayStr.slice(1)}`;
+
+            const savedBlocks = localStorage.getItem('custom_blocks_data');
+            if (savedBlocks) {
+                window.blocksData = JSON.parse(savedBlocks);
+            } else {
+                window.blocksData = JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+            }
+
+            const savedHistory = localStorage.getItem('routine_history_v2');
+            if (savedHistory) {
+                window.historyData = JSON.parse(savedHistory);
+            }
+
+            window.renderRoutineView();
+            window.renderEditView();
+            window.loadStateSilent();
+        }
+
+        window.renderRoutineView = function() {
+            const container = document.getElementById('tasks-container');
+            if (!container) return;
+            container.innerHTML = '';
+
+            window.blocksData.forEach((block, bIdx) => {
+                const section = document.createElement('section');
+                section.className = "bg-slate-800/50 border border-slate-700/50 rounded-2xl p-5 md:p-6 shadow-lg";
+
+                let tasksHTML = block.tasks.map(t => `
+                    <div class="task-card bg-slate-800/90 p-4 rounded-xl border border-slate-700/60 flex items-center justify-between gap-4">
+                        <div class="flex items-center gap-3">
+                            <input type="checkbox" class="checkbox-custom task-checkbox" id="${t.id}" onchange="window.updateProgress()">
+                            <label for="${t.id}" class="cursor-pointer">
+                                <span class="font-semibold block text-slate-200 text-sm md:text-base">${t.time} | ${t.name}</span>
+                                <span class="text-xs text-slate-400">${t.desc}</span>
+                            </label>
+                        </div>
+                        ${t.tag ? `<span class="px-2.5 py-1 bg-${t.tagBg || 'emerald'}-500/10 text-${t.tagBg || 'emerald'}-400 text-xs rounded-lg font-medium hidden sm:inline-block">${t.tag}</span>` : ''}
+                    </div>
+                `).join('');
+
+                section.innerHTML = `
+                    <div class="flex items-center gap-3 mb-4 pb-3 border-b border-slate-700/60">
+                        <div class="p-2.5 bg-${block.color}-500/10 text-${block.color}-400 rounded-xl">
+                            <i class="fa-solid ${block.icon} text-lg"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-lg font-bold text-white">${block.title}</h2>
+                            <p class="text-xs text-slate-400">${block.time}</p>
+                        </div>
+                    </div>
+                    <div class="space-y-3">${tasksHTML}</div>
+                `;
+                container.appendChild(section);
+            });
+        };
+
+        window.updateProgress = function() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            let completed = 0;
+
+            checkboxes.forEach(cb => {
+                const label = cb.nextElementSibling ? cb.nextElementSibling.querySelector('span') : null;
+                if (cb.checked) {
+                    completed++;
+                    if (label) label.classList.add('completed-text');
+                } else {
+                    if (label) label.classList.remove('completed-text');
+                }
+                localStorage.setItem(`check_${cb.id}`, cb.checked);
+            });
+
+            const total = checkboxes.length;
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            document.getElementById('progress-percent').innerText = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+
+            const todayKey = window.getTodayKey();
+            window.historyData[todayKey] = {
+                percent: percent,
+                completedCount: completed,
+                totalCount: total,
+                updatedAt: new Date().toISOString()
+            };
+            localStorage.setItem('routine_history_v2', JSON.stringify(window.historyData));
+
+            if (window.triggerCloudSave) {
+                window.triggerCloudSave();
+            }
+        };
+
+        window.loadStateSilent = function() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            let completed = 0;
+
+            checkboxes.forEach(cb => {
+                const saved = localStorage.getItem(`check_${cb.id}`);
+                cb.checked = (saved === 'true');
+                const label = cb.nextElementSibling ? cb.nextElementSibling.querySelector('span') : null;
+                if (cb.checked) {
+                    completed++;
+                    if (label) label.classList.add('completed-text');
+                } else {
+                    if (label) label.classList.remove('completed-text');
+                }
+            });
+
+            const total = checkboxes.length;
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            document.getElementById('progress-percent').innerText = `${percent}%`;
+            document.getElementById('progress-bar').style.width = `${percent}%`;
+
+            const notes = localStorage.getItem('daily-notes');
+            if (notes) {
+                const notesEl = document.getElementById('daily-notes');
+                if (notesEl) notesEl.value = notes;
+            }
+        };
+
+        document.getElementById('daily-notes').addEventListener('input', (e) => {
+            localStorage.setItem('daily-notes', e.target.value);
+            if (window.triggerCloudSave) {
+                window.triggerCloudSave();
+            }
+        });
+
+        window.resetDay = function() {
+            const checkboxes = document.querySelectorAll('.task-checkbox');
+            checkboxes.forEach(cb => {
+                cb.checked = false;
+                localStorage.removeItem(`check_${cb.id}`);
+            });
+            window.updateProgress();
+        };
+
+        window.switchTab = function(tab) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById('section-today').classList.add('hidden');
+            document.getElementById('section-stats').classList.add('hidden');
+            document.getElementById('section-edit').classList.add('hidden');
+
+            if (tab === 'today') {
+                document.getElementById('tab-btn-today').classList.add('active');
+                document.getElementById('section-today').classList.remove('hidden');
+            } else if (tab === 'stats') {
+                document.getElementById('tab-btn-stats').classList.add('active');
+                document.getElementById('section-stats').classList.remove('hidden');
+                renderStatsView();
+            } else if (tab === 'edit') {
+                document.getElementById('tab-btn-edit').classList.add('active');
+                document.getElementById('section-edit').classList.remove('hidden');
+            }
+        };
+
+        function renderStatsView() {
+            const keys = Object.keys(window.historyData).sort();
+            let totalPct = 0;
+            let count = 0;
+            let successDays = 0;
+            let totalTasksDone = 0;
+            let currentStreak = 0;
+
+            keys.forEach(k => {
+                const day = window.historyData[k];
+                totalPct += day.percent;
+                count++;
+                if (day.percent >= 70) successDays++;
+                totalTasksDone += (day.completedCount || 0);
+            });
+
+            const today = new Date();
+            for (let i = 0; i < 30; i++) {
+                const d = new Date(today);
+                d.setDate(d.getDate() - i);
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                const key = `${yyyy}-${mm}-${dd}`;
+                if (window.historyData[key] && window.historyData[key].percent >= 70) {
+                    currentStreak++;
+                } else if (i > 0) {
+                    break;
+                }
+            }
+
+            const avgPct = count > 0 ? Math.round(totalPct / count) : 0;
+            document.getElementById('stat-monthly-avg').innerText = `${avgPct}%`;
+            document.getElementById('stat-streak').innerText = `${currentStreak} días`;
+            document.getElementById('stat-successful-days').innerText = `${successDays} días`;
+            document.getElementById('stat-total-tasks').innerText = `${totalTasksDone}`;
+
+            renderCalendarGrid();
+            renderChart();
+        }
+
+        function renderCalendarGrid() {
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = now.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            for (let day = 1; day <= daysInMonth; day++) {
+                const mm = String(month + 1).padStart(2, '0');
+                const dd = String(day).padStart(2, '0');
+                const key = `${year}-${mm}-${dd}`;
+                const data = window.historyData[key];
+
+                let bgClass = "bg-slate-800 text-slate-500 border border-slate-700/50";
+                let pctText = "0%";
+
+                if (data) {
+                    pctText = `${data.percent}%`;
+                    if (data.percent >= 70) {
+                        bgClass = "bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold";
+                    } else if (data.percent > 0) {
+                        bgClass = "bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold";
+                    }
+                }
+
+                grid.innerHTML += `
+                    <div class="p-2.5 rounded-xl ${bgClass} flex flex-col items-center justify-center">
+                        <span class="text-xs text-slate-400">Día ${day}</span>
+                        <span class="text-sm mt-0.5">${pctText}</span>
+                    </div>
+                `;
+            }
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('progressChart').getContext('2d');
+            const labels = [];
+            const dataValues = [];
+
+            const today = new Date();
+            for (let i = 14; i >= 0; i--) {
+                const d = new Date(today);
+                d.setDate(d.getDate() - i);
+                const yyyy = d.getFullYear();
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                const dd = String(d.getDate()).padStart(2, '0');
+                const key = `${yyyy}-${mm}-${dd}`;
+                labels.push(`${dd}/${mm}`);
+                dataValues.push(window.historyData[key] ? window.historyData[key].percent : 0);
+            }
+
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: '% de Cumplimiento',
+                        data: dataValues,
+                        backgroundColor: '#10b981',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { beginAtZero: true, max: 100, grid: { color: '#334155' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+        }
+
+        window.exportCSV = function() {
+            let csvContent = "data:text/csv;charset=utf-8,Fecha,Porcentaje,Tareas Completadas,Total Tareas\n";
+            Object.keys(window.historyData).sort().forEach(key => {
+                const d = window.historyData[key];
+                csvContent += `${key},${d.percent}%,${d.completedCount || 0},${d.totalCount || 0}\n`;
+            });
+
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `reporte_rutina_mensual_${window.getTodayKey()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        window.exportJSON = function() {
+            const backupPayload = {
+                history: window.historyData,
+                blocks: window.blocksData,
+                notes: localStorage.getItem('daily-notes') || ""
+            };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(backupPayload, null, 2));
+            const link = document.createElement("a");
+            link.setAttribute("href", dataStr);
+            link.setAttribute("download", `backup_rutina_${window.getTodayKey()}.json`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+
+        window.importJSON = function(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    if (data) {
+                        if (data.history) {
+                            window.historyData = data.history;
+                            localStorage.setItem('routine_history_v2', JSON.stringify(window.historyData));
+                        }
+                        if (data.blocks) {
+                            window.blocksData = data.blocks;
+                            localStorage.setItem('custom_blocks_data', JSON.stringify(window.blocksData));
+                        }
+                        if (data.notes !== undefined) {
+                            localStorage.setItem('daily-notes', data.notes);
+                            const notesEl = document.getElementById('daily-notes');
+                            if (notesEl) notesEl.value = data.notes;
+                        }
+                        window.renderRoutineView();
+                        window.renderEditView();
+                        window.loadStateSilent();
+                        if (window.triggerCloudSave) window.triggerCloudSave();
+                    }
+                } catch (err) {
+                    console.error("Error al importar JSON", err);
+                }
+            };
+            reader.readAsText(file);
+        };
+
+        window.renderEditView = function() {
+            const listContainer = document.getElementById('edit-tasks-list');
+            if (!listContainer) return;
+            listContainer.innerHTML = '';
+
+            window.blocksData.forEach((block, bIdx) => {
+                block.tasks.forEach((t, tIdx) => {
+                    listContainer.innerHTML += `
+                        <div class="bg-slate-900 border border-slate-700/70 p-4 rounded-xl space-y-3">
+                            <div class="flex justify-between items-center text-xs text-emerald-400 font-bold">
+                                <span>${block.title}</span>
+                                <button onclick="window.deleteTask(${bIdx}, ${tIdx})" class="text-rose-400 hover:text-rose-300">
+                                    <i class="fa-solid fa-trash"></i> Eliminar
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1">Horario</label>
+                                    <input type="text" id="edit-time-${bIdx}-${tIdx}" value="${t.time}" class="w-full bg-slate-800 border border-slate-700 text-xs text-slate-200 p-2 rounded-lg">
+                                </div>
+                                <div class="md:col-span-2">
+                                    <label class="block text-xs text-slate-400 mb-1">Nombre de la Tarea / Enunciado</label>
+                                    <input type="text" id="edit-name-${bIdx}-${tIdx}" value="${t.name}" class="w-full bg-slate-800 border border-slate-700 text-xs text-slate-200 p-2 rounded-lg font-semibold">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs text-slate-400 mb-1">Descripción / Propósito</label>
+                                <input type="text" id="edit-desc-${bIdx}-${tIdx}" value="${t.desc}" class="w-full bg-slate-800 border border-slate-700 text-xs text-slate-200 p-2 rounded-lg">
+                            </div>
+                        </div>
+                    `;
+                });
+            });
+        };
+
+        window.saveCustomTasks = function() {
+            window.blocksData.forEach((block, bIdx) => {
+                block.tasks.forEach((t, tIdx) => {
+                    const timeEl = document.getElementById(`edit-time-${bIdx}-${tIdx}`);
+                    const nameEl = document.getElementById(`edit-name-${bIdx}-${tIdx}`);
+                    const descEl = document.getElementById(`edit-desc-${bIdx}-${tIdx}`);
+                    if (timeEl && nameEl && descEl) {
+                        t.time = timeEl.value;
+                        t.name = nameEl.value;
+                        t.desc = descEl.value;
+                    }
+                });
+            });
+
+            localStorage.setItem('custom_blocks_data', JSON.stringify(window.blocksData));
+            window.renderRoutineView();
+            window.loadStateSilent();
+            if (window.triggerCloudSave) window.triggerCloudSave();
+            window.switchTab('today');
+        };
+
+        window.restoreDefaultTasks = function() {
+            window.blocksData = JSON.parse(JSON.stringify(DEFAULT_BLOCKS));
+            localStorage.removeItem('custom_blocks_data');
+            window.renderRoutineView();
+            window.renderEditView();
+            window.loadStateSilent();
+            if (window.triggerCloudSave) window.triggerCloudSave();
+            window.switchTab('today');
+        };
+
+        window.deleteTask = function(bIdx, tIdx) {
+            window.blocksData[bIdx].tasks.splice(tIdx, 1);
+            window.renderEditView();
+        };
+
+        window.addNewTaskField = function() {
+            const newTask = {
+                id: `custom_${Date.now()}`,
+                time: "00:00 PM",
+                name: "Nueva Tarea Personalizada",
+                desc: "Descripción de la tarea...",
+                tag: "Personal",
+                tagBg: "emerald"
+            };
+            window.blocksData[0].tasks.push(newTask);
+            window.renderEditView();
+        };
+
+        window.toggleInstallModal = function() {
+            const modal = document.getElementById('install-modal');
+            if (modal) {
+                modal.classList.toggle('hidden');
+            }
+        };
+
+        // Cargar aplicación al inicio
+        window.onload = initApp;
+    </script>
+</body>
+</html>
